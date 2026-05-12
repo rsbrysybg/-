@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>体重追踪器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #fff;
+            font-size: 2.2em;
+            margin-bottom: 24px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .card-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #4a4a8a;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        /* 输入区域 */
+        .input-section {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.9em; color: #666; font-weight: 500; }
+        .form-group input {
+            padding: 10px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .form-group input:focus { border-color: #667eea; }
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+        .btn-danger { background: #ff6b6b; color: #fff; }
+        .btn-danger:hover { background: #ee5a5a; }
+        .btn-sm { padding: 6px 14px; font-size: 0.85em; }
+
+        /* 计算器 */
+        .calc-section {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .calc-result {
+            padding: 12px 20px;
+            background: #f0f4ff;
+            border-radius: 10px;
+            font-size: 1.1em;
+            color: #4a4a8a;
+            font-weight: 600;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        .calc-result.positive { color: #e74c3c; }
+        .calc-result.negative { color: #27ae60; }
+
+        /* 图表 */
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        /* 日历 */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .calendar-header button {
+            background: #667eea;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 14px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        .calendar-header button:hover { background: #5a6fd6; }
+        .calendar-header span { font-size: 1.1em; font-weight: 700; color: #4a4a8a; }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        .calendar-grid .day-header {
+            text-align: center;
+            font-weight: 700;
+            color: #888;
+            padding: 8px 0;
+            font-size: 0.85em;
+        }
+        .calendar-grid .day-cell {
+            text-align: center;
+            padding: 8px 4px;
+            border-radius: 10px;
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: background 0.15s;
+        }
+        .calendar-grid .day-cell.has-data { background: #f0f4ff; }
+        .calendar-grid .day-cell:not(.empty) { cursor: pointer; }
+        .calendar-grid .day-cell:not(.empty):hover { background: #dde4ff; }
+        .calendar-grid .day-cell.today { border: 2px solid #667eea; }
+        .calendar-grid .day-cell.empty { background: transparent; }
+        .calendar-grid .day-cell .day-num { font-weight: 600; font-size: 0.95em; color: #555; }
+        .calendar-grid .day-cell .day-weight { font-size: 0.8em; color: #667eea; font-weight: 700; }
+
+        /* 周视图 */
+        .week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+        .week-grid .week-cell {
+            text-align: center;
+            padding: 14px 6px;
+            border-radius: 12px;
+            background: #f8f9ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .week-grid .week-cell.has-data { background: #eef1ff; }
+        .week-grid .week-cell.today { border: 2px solid #667eea; background: #e8ecff; }
+        .week-grid .week-cell .week-day { font-size: 0.85em; color: #888; font-weight: 600; }
+        .week-grid .week-cell .week-date { font-size: 0.9em; color: #555; font-weight: 700; }
+        .week-grid .week-cell .week-weight { font-size: 1.1em; color: #667eea; font-weight: 700; }
+        .week-grid .week-cell .week-diff {
+            font-size: 0.8em;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+        .week-grid .week-cell .week-diff.up { color: #e74c3c; background: #ffeaea; }
+        .week-grid .week-cell .week-diff.down { color: #27ae60; background: #eafff0; }
+
+        /* 数据管理 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .data-table th, .data-table td {
+            padding: 10px 12px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        .data-table th { color: #888; font-size: 0.9em; }
+        .data-table tr:hover { background: #f8f9ff; }
+        .data-list-container { max-height: 300px; overflow-y: auto; }
+
+        /* 统计摘要 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 16px 10px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f0f4ff, #e8ecff);
+        }
+        .stat-box .stat-value { font-size: 1.6em; font-weight: 800; color: #4a4a8a; }
+        .stat-box .stat-label { font-size: 0.8em; color: #888; margin-top: 4px; }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-size: 0.95em;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 999;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* BMI 区域 */
+        .bmi-section {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .bmi-display {
+            padding: 12px 20px;
+            background: #f0f4ff;
+            border-radius: 10px;
+            font-size: 1.1em;
+            color: #4a4a8a;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .bmi-tag {
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-size: 0.8em;
+            font-weight: 700;
+        }
+        .bmi-tag.underweight { background: #fff3cd; color: #856404; }
+        .bmi-tag.normal { background: #d4edda; color: #155724; }
+        .bmi-tag.overweight { background: #ffe0b2; color: #e65100; }
+        .bmi-tag.obese { background: #f8d7da; color: #721c24; }
+
+        /* 日历弹出输入 */
+        .calendar-grid .day-cell .day-bmi { font-size: 0.7em; color: #999; }
+        .week-grid .week-cell .week-bmi { font-size: 0.8em; color: #999; }
+
+        @media (max-width: 600px) {
+            .container { padding: 12px; }
+            h1 { font-size: 1.5em; }
+            .input-section, .calc-section { flex-direction: column; align-items: stretch; }
+            .chart-container { height: 240px; }
+            .calendar-grid .day-cell { min-height: 48px; padding: 4px 2px; }
+            .calendar-grid .day-cell .day-weight { font-size: 0.7em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏋️ 体重追踪器</h1>
+
+        <!-- 身高设置 -->
+        <div class="card">
+            <div class="card-title">📏 身高设置</div>
+            <div class="bmi-section">
+                <div class="form-group">
+                    <label>身高 (cm)</label>
+                    <input type="number" id="inputHeight" step="0.1" min="50" max="250" placeholder="例: 170">
+                </div>
+                <button class="btn btn-primary" id="heightBtn" onclick="saveHeight()">保存</button>
+                <div class="bmi-display" id="bmiDisplay" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- 录入体重 -->
+        <div class="card">
+            <div class="card-title">📝 记录体重</div>
+            <div class="input-section">
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="inputDate">
+                </div>
+                <div class="form-group">
+                    <label>体重 (斤)</label>
+                    <input type="number" id="inputWeight" step="0.1" min="0" max="500" placeholder="例: 150.5">
+                </div>
+                <button class="btn btn-primary" onclick="addWeight()">保存</button>
+            </div>
+        </div>
+
+        <!-- 统计摘要 -->
+        <div class="card">
+            <div class="card-title">📊 统计摘要</div>
+            <div class="stats-row" id="statsRow">
+                <div class="stat-box"><div class="stat-value" id="statCurrent">--</div><div class="stat-label">今日体重</div></div>
+                <div class="stat-box"><div class="stat-value" id="statMax">--</div><div class="stat-label">最高体重</div></div>
+                <div class="stat-box"><div class="stat-value" id="statMin">--</div><div class="stat-label">最低体重</div></div>
+                <div class="stat-box"><div class="stat-value" id="statTotal">--</div><div class="stat-label">累计变化</div></div>
+                <div class="stat-box"><div class="stat-value" id="statDays">--</div><div class="stat-label">记录天数</div></div>
+                <div class="stat-box"><div class="stat-value" id="statBMI">--</div><div class="stat-label">今日BMI</div></div>
+            </div>
+        </div>
+
+        <!-- 减重计算器 -->
+        <div class="card">
+            <div class="card-title">🧮 减重计算器</div>
+            <div class="calc-section">
+                <div class="form-group">
+                    <label>选择起始日期</label>
+                    <input type="date" id="calcDate" onchange="calcWeightLoss()">
+                </div>
+                <div class="calc-result" id="calcResult">选择一个日期查看到今天的体重变化</div>
+            </div>
+        </div>
+
+        <!-- 折线图 -->
+        <div class="card">
+            <div class="card-title">📈 体重趋势</div>
+            <div class="chart-container">
+                <canvas id="weightChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 月日历 -->
+        <div class="card">
+            <div class="card-title">📅 月日历</div>
+            <div class="calendar-header">
+                <button onclick="changeMonth(-1)">◀ 上月</button>
+                <span id="monthLabel"></span>
+                <button onclick="changeMonth(1)">下月 ▶</button>
+            </div>
+            <div class="calendar-grid" id="monthCalendar"></div>
+        </div>
+
+        <!-- 周日历 -->
+        <div class="card">
+            <div class="card-title">📆 本周视图</div>
+            <div class="calendar-header">
+                <button onclick="changeWeek(-1)">◀ 上周</button>
+                <span id="weekLabel"></span>
+                <button onclick="changeWeek(1)">下周 ▶</button>
+            </div>
+            <div class="week-grid" id="weekCalendar"></div>
+        </div>
+
+        <!-- 数据管理 -->
+        <div class="card">
+            <div class="card-title">🗂️ 历史记录</div>
+            <div class="data-list-container">
+                <table class="data-table">
+                    <thead><tr><th>日期</th><th>体重 (斤)</th><th>BMI</th><th>变化</th><th>操作</th></tr></thead>
+                    <tbody id="dataBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ======== 数据存储 ========
+        const STORAGE_KEY = 'weight_tracker_data';
+        const HEIGHT_KEY = 'weight_tracker_height';
+        const HEIGHT_HISTORY_KEY = 'weight_tracker_height_history';
+
+        function loadData() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            } catch { return {}; }
+        }
+
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadHeightHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HEIGHT_HISTORY_KEY)) || {};
+            } catch { return {}; }
+        }
+
+        function saveHeightHistory(data) {
+            localStorage.setItem(HEIGHT_HISTORY_KEY, JSON.stringify(data));
+        }
+
+        function getCurrentHeight() {
+            return parseFloat(localStorage.getItem(HEIGHT_KEY)) || 0;
+        }
+
+        function getHeightForDate(date) {
+            const history = loadHeightHistory();
+            const dates = Object.keys(history).sort();
+            let h = getCurrentHeight();
+            for (let i = dates.length - 1; i >= 0; i--) {
+                if (dates[i] <= date) { h = history[dates[i]]; break; }
+            }
+            return h;
+        }
+
+        function calcBMI(weightJin, heightCm) {
+            if (!weightJin || !heightCm) return null;
+            const kg = weightJin / 2;
+            const m = heightCm / 100;
+            return kg / (m * m);
+        }
+
+        function bmiCategory(bmi) {
+            if (bmi < 18.5) return { label: '偏瘦', cls: 'underweight' };
+            if (bmi < 24) return { label: '正常', cls: 'normal' };
+            if (bmi < 28) return { label: '偏胖', cls: 'overweight' };
+            return { label: '肥胖', cls: 'obese' };
+        }
+
+        // ======== 工具函数 ========
+        function formatDate(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function todayStr() { return formatDate(new Date()); }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function getSortedEntries() {
+            const data = loadData();
+            return Object.entries(data).sort((a, b) => a[0].localeCompare(b[0]));
+        }
+
+        // ======== 初始化 ========
+        let currentMonth = new Date();
+        let currentWeekStart = getWeekStart(new Date());
+        let chart = null;
+
+        function init() {
+            document.getElementById('inputDate').value = todayStr();
+            initHeight();
+            renderAll();
+        }
+
+        function initHeight() {
+            const h = getCurrentHeight();
+            if (h) {
+                document.getElementById('inputHeight').value = h;
+                document.getElementById('heightBtn').textContent = '更新';
+            }
+        }
+
+        function saveHeight() {
+            const h = parseFloat(document.getElementById('inputHeight').value);
+            if (isNaN(h) || h <= 0) { showToast('请输入有效身高'); return; }
+            localStorage.setItem(HEIGHT_KEY, h);
+            const history = loadHeightHistory();
+            history[todayStr()] = h;
+            saveHeightHistory(history);
+            document.getElementById('heightBtn').textContent = '更新';
+            showToast('身高已保存！');
+            renderAll();
+        }
+
+        function clickCalendarDay(dateStr) {
+            const w = prompt(`输入 ${dateStr} 的体重（斤）:`);
+            if (w === null) return;
+            const weight = parseFloat(w);
+            if (isNaN(weight) || weight <= 0) { showToast('请输入有效体重'); return; }
+            const data = loadData();
+            data[dateStr] = weight;
+            saveData(data);
+            showToast('保存成功！');
+            renderAll();
+        }
+
+        function renderAll() {
+            renderStats();
+            renderChart();
+            renderMonthCalendar();
+            renderWeekCalendar();
+            renderDataTable();
+        }
+
+        // ======== 添加体重 ========
+        function addWeight() {
+            const date = document.getElementById('inputDate').value;
+            const weight = parseFloat(document.getElementById('inputWeight').value);
+            if (!date) { showToast('请选择日期'); return; }
+            if (isNaN(weight) || weight <= 0) { showToast('请输入有效体重'); return; }
+            const data = loadData();
+            data[date] = weight;
+            saveData(data);
+            document.getElementById('inputWeight').value = '';
+            showToast('保存成功！');
+            renderAll();
+        }
+
+        function deleteWeight(date) {
+            if (!confirm(`确定删除 ${date} 的记录？`)) return;
+            const data = loadData();
+            delete data[date];
+            saveData(data);
+            showToast('已删除');
+            renderAll();
+        }
+
+        // ======== 统计摘要 ========
+        function renderStats() {
+            const entries = getSortedEntries();
+            const today = todayStr();
+            if (entries.length === 0) {
+                ['statCurrent','statMax','statMin','statTotal','statDays','statBMI'].forEach(id => document.getElementById(id).textContent = '--');
+                document.getElementById('bmiDisplay').style.display = 'none';
+                return;
+            }
+            const weights = entries.map(e => e[1]);
+            const todayEntry = loadData()[today];
+            document.getElementById('statCurrent').textContent = todayEntry ? todayEntry + '斤' : '--';
+            document.getElementById('statMax').textContent = Math.max(...weights).toFixed(1) + '斤';
+            document.getElementById('statMin').textContent = Math.min(...weights).toFixed(1) + '斤';
+            const totalChange = weights[weights.length - 1] - weights[0];
+            const el = document.getElementById('statTotal');
+            el.textContent = (totalChange > 0 ? '+' : '') + totalChange.toFixed(1) + '斤';
+            el.style.color = totalChange > 0 ? '#e74c3c' : totalChange < 0 ? '#27ae60' : '#4a4a8a';
+            document.getElementById('statDays').textContent = entries.length + '天';
+
+            const h = getHeightForDate(today);
+            const bmiEl = document.getElementById('statBMI');
+            const bmiDisplayEl = document.getElementById('bmiDisplay');
+            if (todayEntry && h) {
+                const bmi = calcBMI(todayEntry, h);
+                const cat = bmiCategory(bmi);
+                bmiEl.textContent = bmi.toFixed(1);
+                bmiDisplayEl.innerHTML = `BMI: ${bmi.toFixed(1)} <span class="bmi-tag ${cat.cls}">${cat.label}</span>`;
+                bmiDisplayEl.style.display = 'flex';
+            } else {
+                bmiEl.textContent = '--';
+                bmiDisplayEl.style.display = 'none';
+            }
+        }
+
+        // ======== 减重计算器 ========
+        function calcWeightLoss() {
+            const date = document.getElementById('calcDate').value;
+            const result = document.getElementById('calcResult');
+            if (!date) { result.textContent = '请选择日期'; result.className = 'calc-result'; return; }
+            const data = loadData();
+            const today = todayStr();
+            const startWeight = data[date];
+            const todayWeight = data[today];
+            if (!startWeight) { result.textContent = `${date} 没有记录`; result.className = 'calc-result'; return; }
+            if (!todayWeight) { result.textContent = '今天还没有记录'; result.className = 'calc-result'; return; }
+            const diff = todayWeight - startWeight;
+            if (diff < 0) {
+                result.textContent = `从 ${date} 到今天，减了 ${Math.abs(diff).toFixed(1)} 斤 🎉`;
+                result.className = 'calc-result negative';
+            } else if (diff > 0) {
+                result.textContent = `从 ${date} 到今天，增了 ${diff.toFixed(1)} 斤`;
+                result.className = 'calc-result positive';
+            } else {
+                result.textContent = `从 ${date} 到今天，体重没变`;
+                result.className = 'calc-result';
+            }
+        }
+
+        // ======== 折线图 ========
+        function renderChart() {
+            const entries = getSortedEntries();
+            const labels = entries.map(e => e[0]);
+            const data = entries.map(e => e[1]);
+
+            if (chart) chart.destroy();
+
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: '体重 (斤)',
+                        data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102,126,234,0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#667eea',
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.parsed.y.toFixed(1) + ' 斤'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: false,
+                            ticks: { callback: v => v + '斤' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ======== 月日历 ========
+        function renderMonthCalendar() {
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            document.getElementById('monthLabel').textContent = `${year}年${month + 1}月`;
+
+            const data = loadData();
+            const today = todayStr();
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDow = firstDay.getDay(); // 0=Sun
+
+            const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+            let html = dayNames.map(d => `<div class="day-header">${d}</div>`).join('');
+
+            // 空白填充
+            for (let i = 0; i < startDow; i++) {
+                html += '<div class="day-cell empty"></div>';
+            }
+
+            for (let d = 1; d <= lastDay.getDate(); d++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const w = data[dateStr];
+                const isToday = dateStr === today;
+                let cls = 'day-cell';
+                if (w !== undefined) cls += ' has-data';
+                if (isToday) cls += ' today';
+                const h = getHeightForDate(dateStr);
+                const bmi = (w !== undefined && h) ? calcBMI(w, h) : null;
+                html += `<div class="${cls}" onclick="clickCalendarDay('${dateStr}')">
+                    <span class="day-num">${d}</span>
+                    ${w !== undefined ? `<span class="day-weight">${w}斤</span>` : ''}
+                    ${bmi !== null ? `<span class="day-bmi">${bmi.toFixed(1)}</span>` : ''}
+                </div>`;
+            }
+
+            document.getElementById('monthCalendar').innerHTML = html;
+        }
+
+        function changeMonth(dir) {
+            currentMonth.setMonth(currentMonth.getMonth() + dir);
+            renderMonthCalendar();
+        }
+
+        // ======== 周日历 ========
+        function getWeekStart(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            d.setDate(d.getDate() - day);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function renderWeekCalendar() {
+            const data = loadData();
+            const today = todayStr();
+            const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+            const weekEnd = new Date(currentWeekStart);
+            weekEnd.setDate(weekEnd.getDate() + 6);
+            document.getElementById('weekLabel').textContent =
+                `${formatDate(currentWeekStart)} ~ ${formatDate(weekEnd)}`;
+
+            let html = '';
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(currentWeekStart);
+                d.setDate(d.getDate() + i);
+                const dateStr = formatDate(d);
+                const w = data[dateStr];
+                const isToday = dateStr === today;
+
+                // 与前一天比较
+                const prevDate = new Date(d);
+                prevDate.setDate(prevDate.getDate() - 1);
+                const prevW = data[formatDate(prevDate)];
+                let diffHtml = '';
+                if (w !== undefined && prevW !== undefined) {
+                    const diff = w - prevW;
+                    if (diff < 0) diffHtml = `<span class="week-diff down">↓${Math.abs(diff).toFixed(1)}</span>`;
+                    else if (diff > 0) diffHtml = `<span class="week-diff up">↑${diff.toFixed(1)}</span>`;
+                    else diffHtml = `<span class="week-diff">→0</span>`;
+                }
+
+                let cls = 'week-cell';
+                if (w !== undefined) cls += ' has-data';
+                if (isToday) cls += ' today';
+
+                const h = getHeightForDate(dateStr);
+                const bmi = (w !== undefined && h) ? calcBMI(w, h) : null;
+
+                html += `<div class="${cls}" onclick="clickCalendarDay('${dateStr}')">
+                    <span class="week-day">${dayNames[i]}</span>
+                    <span class="week-date">${d.getMonth() + 1}/${d.getDate()}</span>
+                    <span class="week-weight">${w !== undefined ? w + '斤' : '--'}</span>
+                    ${bmi !== null ? `<span class="week-bmi">BMI:${bmi.toFixed(1)}</span>` : ''}
+                    ${diffHtml}
+                </div>`;
+            }
+            document.getElementById('weekCalendar').innerHTML = html;
+        }
+
+        function changeWeek(dir) {
+            currentWeekStart.setDate(currentWeekStart.getDate() + dir * 7);
+            renderWeekCalendar();
+        }
+
+        // ======== 历史记录表 ========
+        function renderDataTable() {
+            const entries = getSortedEntries().reverse(); // 最新在前
+            const tbody = document.getElementById('dataBody');
+            if (entries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#aaa;padding:20px;">暂无记录</td></tr>';
+                return;
+            }
+            let html = '';
+            for (let i = 0; i < entries.length; i++) {
+                const [date, weight] = entries[i];
+                let diffText = '--';
+                if (i < entries.length - 1) {
+                    const diff = weight - entries[i + 1][1];
+                    if (diff < 0) diffText = `<span style="color:#27ae60">↓${Math.abs(diff).toFixed(1)}</span>`;
+                    else if (diff > 0) diffText = `<span style="color:#e74c3c">↑${diff.toFixed(1)}</span>`;
+                    else diffText = `<span style="color:#888">→0</span>`;
+                }
+                const h = getHeightForDate(date);
+                const bmi = h ? calcBMI(weight, h) : null;
+                html += `<tr>
+                    <td>${date}</td>
+                    <td>${weight} 斤</td>
+                    <td>${bmi !== null ? bmi.toFixed(1) : '--'}</td>
+                    <td>${diffText}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteWeight('${date}')">删除</button></td>
+                </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        // ======== 启动 ========
+        init();
+    </script>
+</body>
+</html>

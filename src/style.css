@@ -1,0 +1,319 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  color: #333;
+}
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  color: #fff;
+  font-size: 2.2em;
+  margin-bottom: 24px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* 可折叠卡片 */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+.card-header {
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.card-header:hover { background: #f8f9ff; }
+.card-title {
+  font-size: 1.15em;
+  font-weight: 700;
+  color: #4a4a8a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.card-toggle {
+  font-size: 1.2em;
+  color: #aaa;
+  transition: transform 0.3s;
+}
+.card-toggle.collapsed { transform: rotate(-90deg); }
+.card-body {
+  padding: 0 24px 20px;
+  overflow: hidden;
+  transition: max-height 0.35s ease, padding 0.35s ease;
+}
+.card-body.collapsed {
+  max-height: 0 !important;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* 输入区域 */
+.input-section, .bmi-section, .calc-section {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 0.9em; color: #666; font-weight: 500; }
+.form-group input, .form-group select {
+  padding: 10px 14px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 1em;
+  transition: border-color 0.2s;
+  outline: none;
+  background: #fff;
+}
+.form-group input:focus, .form-group select:focus { border-color: #667eea; }
+.btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+.btn-danger { background: #ff6b6b; color: #fff; }
+.btn-danger:hover { background: #ee5a5a; }
+.btn-sm { padding: 6px 14px; font-size: 0.85em; }
+
+/* 图表筛选器 */
+.chart-filters {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.chart-mode-btns {
+  display: flex;
+  gap: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #667eea;
+}
+.chart-mode-btns button {
+  padding: 8px 18px;
+  border: none;
+  background: #fff;
+  color: #667eea;
+  font-weight: 600;
+  font-size: 0.9em;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.chart-mode-btns button.active {
+  background: #667eea;
+  color: #fff;
+}
+.chart-mode-btns button:hover:not(.active) { background: #f0f4ff; }
+
+/* 减重计算器 */
+.calc-result {
+  padding: 14px 20px;
+  background: #f0f4ff;
+  border-radius: 10px;
+  font-size: 1.1em;
+  color: #4a4a8a;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 200px;
+}
+.calc-result.positive { color: #e74c3c; background: #fff5f5; }
+.calc-result.negative { color: #27ae60; background: #f0fff4; }
+
+.chart-container { position: relative; height: 340px; }
+
+/* 日历 */
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.calendar-header button {
+  background: #667eea;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 1em;
+}
+.calendar-header button:hover { background: #5a6fd6; }
+.calendar-header span { font-size: 1.1em; font-weight: 700; color: #4a4a8a; }
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.calendar-grid .day-header {
+  text-align: center;
+  font-weight: 700;
+  color: #888;
+  padding: 8px 0;
+  font-size: 0.85em;
+}
+.calendar-grid .day-cell {
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: 10px;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: background 0.15s;
+}
+.calendar-grid .day-cell:not(.empty) { cursor: pointer; }
+.calendar-grid .day-cell:not(.empty):hover { background: #dde4ff; }
+.calendar-grid .day-cell.has-data { background: #f0f4ff; }
+.calendar-grid .day-cell.today { border: 2px solid #667eea; }
+.calendar-grid .day-cell.empty { background: transparent; }
+.calendar-grid .day-cell .day-num { font-weight: 600; font-size: 0.95em; color: #555; }
+.calendar-grid .day-cell .day-weight { font-size: 0.8em; color: #667eea; font-weight: 700; }
+.calendar-grid .day-cell .day-bmi { font-size: 0.7em; color: #999; }
+
+/* 周视图 */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.week-grid .week-cell {
+  text-align: center;
+  padding: 14px 6px;
+  border-radius: 12px;
+  background: #f8f9ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.week-grid .week-cell:hover { background: #e0e4ff; }
+.week-grid .week-cell.has-data { background: #eef1ff; }
+.week-grid .week-cell.today { border: 2px solid #667eea; background: #e8ecff; }
+.week-grid .week-cell .week-day { font-size: 0.85em; color: #888; font-weight: 600; }
+.week-grid .week-cell .week-date { font-size: 0.9em; color: #555; font-weight: 700; }
+.week-grid .week-cell .week-weight { font-size: 1.1em; color: #667eea; font-weight: 700; }
+.week-grid .week-cell .week-bmi { font-size: 0.8em; color: #999; }
+.week-grid .week-cell .week-diff {
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+.week-grid .week-cell .week-diff.up { color: #e74c3c; background: #ffeaea; }
+.week-grid .week-cell .week-diff.down { color: #27ae60; background: #eafff0; }
+
+/* 数据表 */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+.data-table th, .data-table td {
+  padding: 10px 12px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+}
+.data-table th { color: #888; font-size: 0.9em; }
+.data-table tr:hover { background: #f8f9ff; }
+.data-list-container { max-height: 300px; overflow-y: auto; }
+
+/* 统计摘要 */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.stat-box {
+  text-align: center;
+  padding: 16px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f0f4ff, #e8ecff);
+}
+.stat-box .stat-value { font-size: 1.6em; font-weight: 800; color: #4a4a8a; }
+.stat-box .stat-label { font-size: 0.8em; color: #888; margin-top: 4px; }
+
+/* BMI */
+.bmi-display {
+  padding: 12px 20px;
+  background: #f0f4ff;
+  border-radius: 10px;
+  font-size: 1.1em;
+  color: #4a4a8a;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bmi-tag {
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.bmi-tag.underweight { background: #fff3cd; color: #856404; }
+.bmi-tag.normal { background: #d4edda; color: #155724; }
+.bmi-tag.overweight { background: #ffe0b2; color: #e65100; }
+.bmi-tag.obese { background: #f8d7da; color: #721c24; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #333;
+  color: #fff;
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-size: 0.95em;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 999;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+@media (max-width: 600px) {
+  .container { padding: 12px; }
+  h1 { font-size: 1.5em; }
+  .input-section, .calc-section, .bmi-section { flex-direction: column; align-items: stretch; }
+  .chart-container { height: 240px; }
+  .chart-filters { flex-direction: column; }
+  .calendar-grid .day-cell { min-height: 48px; padding: 4px 2px; }
+  .calendar-grid .day-cell .day-weight { font-size: 0.7em; }
+  .week-grid { grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .week-grid .week-cell { padding: 8px 3px; gap: 3px; }
+}
